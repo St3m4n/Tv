@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>IPTV Libre</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- API del televisor Samsung (solo existe dentro del TV) -->
+  <script src="$WEBAPIS/webapis/webapis.js"></script>
+</head>
+<body>
+  <!-- Capa de video: AVPlay en el TV, <video> en el navegador -->
+  <object id="av-player" type="application/avplayer"></object>
+  <video id="html5-video" playsinline></video>
+
+  <div id="app">
+    <!-- Pantalla principal -->
+    <div id="main">
+      <header id="top">
+        <div class="brand"><span class="brand-dot"></span>IPTV Libre</div>
+        <div id="playlist-name"></div>
+        <div id="clock"></div>
+      </header>
+
+      <div class="cols">
+        <section id="groups" class="panel">
+          <div class="panel-title">Categorías</div>
+          <ul id="group-list" class="vlist"></ul>
+          <div id="group-counter" class="counter"></div>
+        </section>
+
+        <section id="channels" class="panel">
+          <div class="panel-title" id="channels-title">Canales</div>
+          <input id="search-input" class="hidden" type="text" placeholder="Escribe para buscar…" autocomplete="off">
+          <ul id="channel-list" class="vlist"></ul>
+          <div id="channel-counter" class="counter"></div>
+        </section>
+
+        <section id="side">
+          <div id="preview"><div id="preview-msg">Elige un canal y presiona OK</div></div>
+          <div id="now-info" class="panel">
+            <div id="now-name">—</div>
+            <div id="now-group"></div>
+            <div id="now-status"></div>
+          </div>
+          <div id="help" class="panel">
+            <div><b>OK</b> ver · <b>OK</b> otra vez: pantalla completa</div>
+            <div><span class="key red"></span>Favorito <span class="key green"></span>Audio <span class="key yellow"></span>Imagen <span class="key blue"></span>Buscar</div>
+            <div><b>0-9</b> ir al canal · <b>CH +/-</b> cambiar canal</div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Información en pantalla completa -->
+    <div id="osd" class="hidden">
+      <div class="osd-top">
+        <div id="osd-num"></div>
+        <img id="osd-logo" alt="">
+        <div class="osd-text">
+          <div id="osd-name"></div>
+          <div id="osd-group"></div>
+        </div>
+        <div id="osd-clock"></div>
+      </div>
+      <div id="osd-status"></div>
+      <div class="osd-bottom">
+        <span><b>▲▼ / CH</b> cambiar canal</span>
+        <span><b>Atrás</b> lista</span>
+        <span><span class="key red"></span>Favorito</span>
+        <span><span class="key green"></span>Audio</span>
+        <span><span class="key yellow"></span>Imagen</span>
+      </div>
+    </div>
+
+    <!-- Ajustes -->
+    <div id="settings" class="hidden">
+      <div class="settings-head">
+        <h1>Ajustes</h1>
+        <div class="settings-hint">Usa ▲▼ para moverte, OK para elegir o escribir, Atrás para salir.</div>
+      </div>
+      <div id="settings-body"></div>
+    </div>
+
+    <div id="numinput" class="hidden"></div>
+    <div id="toast" class="hidden"></div>
+    <div id="spinner" class="hidden"><div class="spin"></div><div id="spinner-text">Cargando…</div></div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/m3u.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
