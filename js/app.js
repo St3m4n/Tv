@@ -236,6 +236,23 @@
     });
   }
 
+  // Nombres de categoría usados por iptv-org y otras listas públicas
+  var GROUP_ES = {
+    animation: 'Animación', auto: 'Autos', business: 'Negocios', classic: 'Clásicos',
+    comedy: 'Comedia', cooking: 'Cocina', culture: 'Cultura', documentary: 'Documentales',
+    education: 'Educación', entertainment: 'Entretenimiento', family: 'Familia',
+    general: 'General', kids: 'Infantil', legislative: 'Legislativo', lifestyle: 'Estilo de vida',
+    movies: 'Películas', music: 'Música', news: 'Noticias', outdoor: 'Aire libre',
+    relax: 'Relax', religious: 'Religión', science: 'Ciencia', series: 'Series',
+    shop: 'Compras', sports: 'Deportes', travel: 'Viajes', weather: 'Clima',
+    undefined: 'Otros', xxx: 'Adultos'
+  };
+
+  function niceGroup(g) {
+    var first = (g || '').split(';')[0].replace(/^\s+|\s+$/g, '') || 'Sin categoría';
+    return GROUP_ES[first.toLowerCase()] || first;
+  }
+
   function setChannels(chans) {
     var groupsMap = {};
     var groupsOrder = [];
@@ -243,6 +260,7 @@
       var c = chans[i];
       var n = parseInt(c.chno, 10);
       c.num = (n > 0) ? n : i + 1;
+      c.group = niceGroup(c.group);
       if (!groupsMap[c.group]) { groupsMap[c.group] = []; groupsOrder.push(c.group); }
       groupsMap[c.group].push(c);
     }
@@ -349,10 +367,11 @@
   }
 
   function initials(name) {
-    var words = (name || '?').replace(/[^\w\sáéíóúñ]/gi, ' ').split(/\s+/);
-    var s = '';
-    for (var i = 0; i < words.length && s.length < 2; i++) if (words[i]) s += words[i].charAt(0);
-    return s.toUpperCase() || '?';
+    var clean = (name || '').replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/[^\w\sáéíóúñ]/gi, ' ');
+    var words = clean.split(/\s+/).filter(function (w) { return w; });
+    if (!words.length) return '?';
+    var s = words.length === 1 ? words[0].substring(0, 2) : words[0].charAt(0) + words[1].charAt(0);
+    return s.toUpperCase();
   }
 
   function updateChannelsTitle() {

@@ -14,5 +14,6 @@
  *     server: 'http://servidor.com:8080', username: 'usuario', password: 'clave' }
  */
 window.IPTV_DEFAULT_PLAYLISTS = [
-  // { name: 'Mi lista', url: 'http://servidor.com/lista.m3u' }
+  // Canales abiertos de Chile recopilados por https://github.com/iptv-org/iptv
+  { name: 'Chile (iptv-org)', url: 'https://iptv-org.github.io/iptv/countries/cl.m3u' }
 ];

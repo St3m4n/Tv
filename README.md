@@ -45,6 +45,14 @@ Es gratis: solo hace falta un PC (Windows, Mac o Linux) en **la misma red WiFi**
 
 ### 1. (Opcional) Pon tu lista antes de instalar
 
+**Ya viene configurada la lista de canales abiertos de Chile** del proyecto
+[iptv-org](https://github.com/iptv-org/iptv) (`https://iptv-org.github.io/iptv/countries/cl.m3u`),
+así que al abrir la app por primera vez se carga sola. Para otro país, cambia `cl` por el código
+del país (por ejemplo `ar`, `pe`, `mx`, `es`). Los canales de iptv-org son señales públicas que
+mantiene la comunidad: algunos pueden estar caídos o cambiar con el tiempo.
+
+Si quieres usar otra lista:
+
 Escribir una URL larga con el control es incómodo. Abre `config.js` y escribe tu lista:
 
 ```js
