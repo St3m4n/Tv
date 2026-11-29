@@ -1,0 +1,262 @@
+/* Diseñado sobre 1920x1080. 1rem = 10px a 1920 de ancho (se ajusta desde app.js). */
+
+html { font-size: 10px; background: #05070b; }
+/* En el TV el video se dibuja DETRÁS de la página: todo lo que esté sobre él debe ser transparente */
+html.tizen, html.tizen body { background: transparent; }
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  color: #e8ecf3;
+  font-family: "SamsungOne", "Samsung Sans", "Tizen Sans", "Helvetica Neue", Arial, sans-serif;
+  font-size: 2.6rem;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.hidden { display: none !important; }
+
+#av-player, #html5-video {
+  position: fixed;
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+}
+#html5-video { background: #000; width: 0; height: 0; }
+
+#app { position: relative; z-index: 1; width: 100%; height: 100%; }
+
+/* ---------- Pantalla principal ---------- */
+
+#main {
+  position: absolute;
+  left: 0; top: 0; right: 0; bottom: 0;
+  padding: 3rem 4rem 4rem;
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+}
+
+#top {
+  height: 7rem;
+  display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center;
+  padding: 0 1rem;
+  margin-bottom: 2rem;
+}
+.brand { font-size: 3.6rem; font-weight: bold; letter-spacing: .05rem; }
+.brand-dot {
+  display: inline-block; width: 1.8rem; height: 1.8rem; border-radius: 50%;
+  background: #3d7bfd; margin-right: 1.4rem; vertical-align: middle;
+  box-shadow: 0 0 1.6rem #3d7bfd;
+}
+#playlist-name { margin-left: 3rem; color: #8b97b0; font-size: 2.6rem; -webkit-flex: 1; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#clock { font-size: 3.4rem; font-weight: bold; }
+
+.cols {
+  -webkit-flex: 1; flex: 1;
+  display: -webkit-flex; display: flex;
+  min-height: 0;
+}
+
+.panel {
+  background: #121826;
+  border-radius: 1.6rem;
+  padding: 2rem;
+  border: .3rem solid transparent;
+}
+.panel.active { border-color: #3d7bfd; }
+
+#groups, #channels {
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  min-height: 0;
+  margin-right: 2.4rem;
+}
+#groups { width: 44rem; }
+#channels { -webkit-flex: 1; flex: 1; min-width: 0; }
+
+.panel-title {
+  font-size: 2.2rem; text-transform: uppercase; letter-spacing: .2rem;
+  color: #8b97b0; margin: 0 0 1.4rem 1rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.vlist {
+  list-style: none; margin: 0; padding: 0;
+  -webkit-flex: 1; flex: 1; min-height: 0;
+  overflow: hidden;
+}
+.vlist li {
+  height: 7rem;
+  display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center;
+  padding: 0 1.6rem;
+  border-radius: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 2.8rem;
+}
+.vlist li.selected { background: #1f2940; }
+.panel.active .vlist li.selected { background: #3d7bfd; color: #fff; }
+.vlist li.empty { color: #8b97b0; font-size: 2.4rem; white-space: normal; height: auto; padding: 1.6rem; }
+
+.g-name { -webkit-flex: 1; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.g-count { color: #8b97b0; font-size: 2.2rem; margin-left: 1rem; }
+.panel.active li.selected .g-count, .panel.active li.selected .ch-num, .panel.active li.selected .ch-logo { color: #dbe6ff; }
+
+.ch-num { width: 7rem; -webkit-flex-shrink: 0; flex-shrink: 0; color: #8b97b0; text-align: right; margin-right: 1.6rem; font-size: 2.4rem; }
+.ch-logo {
+  width: 8rem; height: 5rem; -webkit-flex-shrink: 0; flex-shrink: 0;
+  margin-right: 1.6rem; border-radius: .6rem;
+  background: rgba(255, 255, 255, .06);
+  display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center;
+  -webkit-justify-content: center; justify-content: center;
+  overflow: hidden; font-size: 2rem; color: #8b97b0; font-weight: bold;
+}
+.ch-logo img { max-width: 100%; max-height: 100%; }
+.ch-name { -webkit-flex: 1; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.ch-fav { color: #ffc531; margin-left: 1rem; }
+.ch-playing { color: #3ddc84; margin-left: 1rem; font-size: 2.2rem; }
+.panel.active li.selected .ch-playing { color: #fff; }
+
+.counter { text-align: right; color: #8b97b0; font-size: 2.2rem; margin-top: 1rem; height: 2.8rem; }
+
+#search-input {
+  font-size: 2.8rem; padding: 1.2rem 1.6rem; margin-bottom: 1.4rem;
+  background: #0b0f17; color: #fff; border: .3rem solid #3d7bfd; border-radius: 1rem;
+  width: 100%; outline: none;
+}
+
+#side {
+  width: 64rem;
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+}
+#preview {
+  width: 64rem; height: 36rem;
+  border: .3rem solid #2a3348;
+  border-radius: 1.2rem;
+  margin-bottom: 2rem;
+  position: relative;
+  /* sin fondo: aquí se ve el video */
+}
+#preview-msg {
+  position: absolute; left: 0; right: 0; top: 50%; margin-top: -1.6rem;
+  text-align: center; color: #8b97b0; font-size: 2.4rem;
+}
+#now-info { margin-bottom: 2rem; }
+#now-name { font-size: 3.4rem; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#now-group { color: #8b97b0; font-size: 2.4rem; margin-top: .6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#now-status { font-size: 2.4rem; margin-top: 1rem; color: #3ddc84; min-height: 3rem; }
+#now-status.err, #osd-status.err { color: #ff6b6b; }
+
+#help { -webkit-flex: 1; flex: 1; font-size: 2.2rem; color: #aab4c8; line-height: 4rem; }
+#help b { color: #fff; }
+
+.key { display: inline-block; width: 2rem; height: 2rem; border-radius: .4rem; margin: 0 .8rem 0 1.4rem; vertical-align: middle; }
+#help div .key:first-child { margin-left: 0; }
+.key.red { background: #e53935; }
+.key.green { background: #43a047; }
+.key.yellow { background: #fdd835; }
+.key.blue { background: #1e88e5; }
+
+/* ---------- Pantalla completa ---------- */
+
+#osd { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.osd-top {
+  position: absolute; left: 0; right: 0; top: 0;
+  padding: 4rem 6rem 8rem;
+  background: -webkit-linear-gradient(top, rgba(0,0,0,.85), rgba(0,0,0,0));
+  background: linear-gradient(to bottom, rgba(0,0,0,.85), rgba(0,0,0,0));
+  display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center;
+}
+#osd-num { font-size: 6rem; font-weight: bold; color: #3d7bfd; margin-right: 3rem; }
+#osd-logo { max-width: 14rem; max-height: 9rem; margin-right: 3rem; }
+.osd-text { -webkit-flex: 1; flex: 1; min-width: 0; }
+#osd-name { font-size: 4.6rem; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#osd-group { font-size: 2.6rem; color: #c4ccdb; margin-top: .4rem; }
+#osd-clock { font-size: 4rem; font-weight: bold; margin-left: 3rem; }
+#osd-status { position: absolute; left: 6rem; top: 20rem; font-size: 3rem; color: #3ddc84; text-shadow: 0 0 1rem #000; }
+.osd-bottom {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 8rem 6rem 4rem;
+  background: -webkit-linear-gradient(bottom, rgba(0,0,0,.85), rgba(0,0,0,0));
+  background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,0));
+  font-size: 2.4rem; color: #c4ccdb;
+}
+.osd-bottom > span { margin-right: 4rem; }
+.osd-bottom .key { margin-left: 0; }
+
+/* ---------- Ajustes ---------- */
+
+#settings {
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+  background: #0b0f17;
+  padding: 5rem 10rem 0;
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+}
+.settings-head h1 { margin: 0; font-size: 5rem; }
+.settings-hint { color: #8b97b0; font-size: 2.4rem; margin: 1rem 0 3rem; }
+#settings-body { -webkit-flex: 1; flex: 1; overflow: hidden; padding: 0 1rem 10rem; position: relative; }
+#settings-body h2 { font-size: 2.6rem; color: #8b97b0; text-transform: uppercase; letter-spacing: .2rem; margin: 4rem 0 1.6rem; }
+#settings-body h2:first-child { margin-top: 1rem; }
+.notice { background: #2a2140; border-left: .6rem solid #9b6bff; padding: 2rem 2.4rem; border-radius: 1rem; font-size: 2.6rem; margin-bottom: 2rem; }
+.srow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-bottom: 1.6rem; }
+.pl-info { width: 100rem; margin-right: 2rem; overflow: hidden; }
+.pl-name { font-size: 3rem; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-url { font-size: 2.2rem; color: #8b97b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.badge { font-size: 2rem; background: #3ddc84; color: #04210f; border-radius: .6rem; padding: .2rem 1rem; margin-left: 1.4rem; vertical-align: middle; }
+.field-label { width: 26rem; color: #c4ccdb; }
+#settings input {
+  font-size: 2.8rem; padding: 1.4rem 2rem; width: 90rem;
+  background: #1a2133; color: #fff;
+  border: .3rem solid #2a3348; border-radius: 1rem; outline: none;
+}
+.btn {
+  display: inline-block; padding: 1.4rem 3rem; margin-right: 1.6rem;
+  background: #1f2940; border-radius: 1rem; font-size: 2.6rem;
+  border: .3rem solid transparent;
+}
+#settings .focused { border-color: #3d7bfd !important; }
+.btn.focused { background: #3d7bfd; color: #fff; }
+.btn.danger.focused { background: #e53935; border-color: #e53935 !important; }
+
+/* ---------- Superpuestos ---------- */
+
+#numinput {
+  position: absolute; top: 4rem; right: 6rem;
+  font-size: 9rem; font-weight: bold; color: #fff;
+  background: rgba(10, 14, 24, .9); padding: 1rem 4rem; border-radius: 1.6rem;
+  border: .3rem solid #3d7bfd; z-index: 5;
+}
+#toast {
+  position: absolute; left: 50%; bottom: 8rem;
+  -webkit-transform: translateX(-50%); transform: translateX(-50%);
+  background: rgba(20, 26, 40, .95); border: .2rem solid #2a3348;
+  padding: 2rem 4rem; border-radius: 1.4rem; font-size: 2.8rem;
+  max-width: 150rem; text-align: center; z-index: 6;
+}
+#spinner {
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+  background: rgba(5, 7, 11, .92); z-index: 7;
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  -webkit-align-items: center; align-items: center;
+  -webkit-justify-content: center; justify-content: center;
+  font-size: 3rem;
+}
+.spin {
+  width: 8rem; height: 8rem; border-radius: 50%;
+  border: .8rem solid #2a3348; border-top-color: #3d7bfd;
+  margin-bottom: 3rem;
+  -webkit-animation: spin 1s linear infinite; animation: spin 1s linear infinite;
+}
+@-webkit-keyframes spin { to { -webkit-transform: rotate(360deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
