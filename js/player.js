@@ -9,6 +9,8 @@ var Player = (function () {
 
   var av = (window.webapis && window.webapis.avplay) ? window.webapis.avplay : null;
   var video = null;
+  var hls = null;
+  var HLS_JS = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js';
   var cb = {};
   var token = 0;
   var current = null;
@@ -35,6 +37,10 @@ var Player = (function () {
     }
     var obj = document.getElementById('av-player');
     if (obj) obj.style.display = 'none';
+    // En el PC, Chrome/Edge no siempre reproducen HLS (.m3u8): se carga hls.js solo aquí
+    var sc = document.createElement('script');
+    sc.src = HLS_JS;
+    document.head.appendChild(sc);
     video.addEventListener('waiting', function () { emit('buffering', -1); });
     video.addEventListener('playing', function () { emit('playing'); });
     video.addEventListener('ended', function () { emit('ended'); });
@@ -85,6 +91,7 @@ var Player = (function () {
     if (av) {
       stopNative();
     } else if (video) {
+      if (hls) { try { hls.destroy(); } catch (e0) { /* nada */ } hls = null; }
       try { video.pause(); } catch (e) { /* nada */ }
       video.removeAttribute('src');
       try { video.load(); } catch (e2) { /* nada */ }
@@ -100,9 +107,23 @@ var Player = (function () {
     if (!av) {
       video.style.objectFit = DISPLAY_MODES[displayMode].css;
       applyRect();
-      video.src = channel.url;
-      var p = video.play();
-      if (p && p.catch) p.catch(function (e) { if (my === token) emit('error', e.message); });
+      var startVideo = function () {
+        var p = video.play();
+        if (p && p.catch) p.catch(function (e) { if (my === token) emit('error', e.message); });
+      };
+      var isHls = /m3u8/i.test(channel.url);
+      if (isHls && window.Hls && window.Hls.isSupported()) {
+        hls = new window.Hls();
+        hls.on(window.Hls.Events.ERROR, function (ev, data) {
+          if (data && data.fatal && my === token) emit('error', data.details || 'error HLS');
+        });
+        hls.on(window.Hls.Events.MANIFEST_PARSED, startVideo);
+        hls.loadSource(channel.url);
+        hls.attachMedia(video);
+      } else {
+        video.src = channel.url;
+        startVideo();
+      }
       return;
     }
 

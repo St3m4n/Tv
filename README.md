@@ -136,12 +136,14 @@ tizen install -n "IPTV Libre.wgt" -t <nombre-del-tv-que-muestra "sdb devices">
 
 ## Probar en el PC (opcional)
 
-La interfaz se puede probar en un navegador (sin AVPlay, solo con lo que soporte `<video>`):
+1. Descarga el proyecto como ZIP y descomprímelo.
+2. Abre `index.html` con doble clic (Chrome o Edge).
+   Si no carga la lista, ábrelo con un servidor local: en la carpeta ejecuta
+   `python -m http.server 8000` y entra a <http://localhost:8000>.
 
-```bash
-python3 -m http.server 8000
-# abrir http://localhost:8000
-```
+En el PC los videos HLS (`.m3u8`) se reproducen con hls.js (solo en el navegador; el TV usa su
+reproductor nativo). Algunos canales que funcionan en el TV pueden fallar en el PC porque el
+servidor del canal no permite reproducirlo desde una página web (CORS); eso no afecta al TV.
 
 En el navegador: flechas, Enter, **Esc** = Atrás, **R/G/Y/B** = botones de colores,
 **RePág/AvPág** = CH +/-.
