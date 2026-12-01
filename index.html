@@ -24,6 +24,11 @@
 
       <div class="cols">
         <section id="groups" class="panel">
+          <!-- Franja que queda cuando las categorías se ocultan -->
+          <div id="group-rail">
+            <div class="rail-arrow">◀</div>
+            <div id="rail-name"></div>
+          </div>
           <div class="panel-title">Categorías</div>
           <ul id="group-list" class="vlist"></ul>
           <div id="group-counter" class="counter"></div>
@@ -39,14 +44,21 @@
         <section id="side">
           <div id="preview"><div id="preview-msg">Elige un canal y presiona OK</div></div>
           <div id="now-info" class="panel">
-            <div id="now-name">—</div>
-            <div id="now-group"></div>
-            <div id="now-status"></div>
+            <div id="now-logo" class="ch-logo"></div>
+            <div class="now-text">
+              <div id="now-name">—</div>
+              <div id="now-group"></div>
+              <div id="now-status"></div>
+            </div>
           </div>
           <div id="help" class="panel">
-            <div><b>OK</b> ver · <b>OK</b> otra vez: pantalla completa</div>
-            <div><span class="key red"></span>Favorito <span class="key green"></span>Audio <span class="key yellow"></span>Imagen <span class="key blue"></span>Buscar</div>
-            <div><b>0-9</b> ir al canal · <b>CH +/-</b> cambiar canal</div>
+            <div class="tv-only"><b>OK</b> ver · <b>OK</b> otra vez: pantalla completa</div>
+            <div class="tv-only"><span class="key red"></span>Favorito <span class="key green"></span>Audio <span class="key yellow"></span>Imagen <span class="key blue"></span>Buscar</div>
+            <div class="tv-only"><b>0-9</b> ir al canal · <b>CH +/-</b> cambiar canal</div>
+            <div class="pc-only"><b>Clic / Enter</b> ver · otra vez: pantalla completa · <b>F</b> pantalla completa</div>
+            <div class="pc-only"><b>R</b> favorito · <b>G</b> audio · <b>Y</b> imagen · <b>B</b> buscar</div>
+            <div class="pc-only"><b>+ / −</b> volumen · <b>M</b> silenciar · <b>Espacio</b> pausa · <b>Esc</b> atrás</div>
+            <div class="pc-only"><b>0-9</b> ir al canal · <b>RePág / AvPág</b> cambiar canal · <b>P</b> canal anterior</div>
           </div>
         </section>
       </div>
@@ -64,20 +76,31 @@
         <div id="osd-clock"></div>
       </div>
       <div id="osd-status"></div>
-      <div class="osd-bottom">
+      <div class="osd-bottom tv-only">
         <span><b>▲▼ / CH</b> cambiar canal</span>
         <span><b>Atrás</b> lista</span>
         <span><span class="key red"></span>Favorito</span>
         <span><span class="key green"></span>Audio</span>
         <span><span class="key yellow"></span>Imagen</span>
       </div>
+      <div class="osd-bottom osd-buttons pc-only">
+        <button data-pc-action="back" title="Volver a la lista (Esc)">← Lista</button>
+        <button data-pc-action="prev" title="Canal anterior (▼)">▼ Canal</button>
+        <button data-pc-action="next" title="Canal siguiente (▲)">▲ Canal</button>
+        <button data-pc-action="fav" title="Favorito (R)">★ Favorito</button>
+        <button data-pc-action="audio" title="Pista de audio (G)">Audio</button>
+        <button data-pc-action="image" title="Formato de imagen (Y)">Imagen</button>
+        <button data-pc-action="mute" title="Silenciar (M)">🔇 Silenciar</button>
+        <span class="osd-tip">Doble clic: volver · Rueda: volumen</span>
+      </div>
     </div>
 
     <!-- Ajustes -->
     <div id="settings" class="hidden">
       <div class="settings-head">
-        <h1>Ajustes</h1>
-        <div class="settings-hint">Usa ▲▼ para moverte, OK para elegir o escribir, Atrás para salir.</div>
+        <h1>Ajustes <button class="pc-only settings-close" data-pc-action="close-settings" title="Volver (Esc)">✕</button></h1>
+        <div class="settings-hint tv-only">Usa ▲▼ para moverte, OK para elegir o escribir, Atrás para salir.</div>
+        <div class="settings-hint pc-only">Haz clic en un campo para escribir y en los botones para elegir. Esc para volver.</div>
       </div>
       <div id="settings-body"></div>
     </div>

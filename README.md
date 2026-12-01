@@ -11,7 +11,8 @@ televisor (AVPlay), que reproduce HLS (`.m3u8`), MPEG-TS (`.ts`), DASH y RTSP.
 - Varias listas guardadas; eliges cuál usar.
 - Categorías (`group-title`), logos (`tvg-logo`) y números de canal (`tvg-chno`).
 - Vista previa en pequeño y **pantalla completa**.
-- **Favoritos** (botón ROJO), **búsqueda** (botón AZUL).
+- **Favoritos** (botón ROJO), **búsqueda** (botón AZUL) y **Recientes** (últimos 20 canales vistos).
+- Al entrar a los canales, las categorías se ocultan y la vista previa se agranda (◀ para volver).
 - Cambio de canal con **CH +/-** o **▲▼**, y con los **números** del control.
 - Botón **PRE-CH** para volver al canal anterior.
 - Cambio de **pista de audio** (botón VERDE) y de **formato de imagen** (botón AMARILLO).
@@ -134,21 +135,41 @@ tizen install -n "IPTV Libre.wgt" -t <nombre-del-tv-que-muestra "sdb devices">
 
 ---
 
-## Probar en el PC (opcional)
+## Usar en el PC
 
-1. Descarga el proyecto como ZIP y descomprímelo.
-2. Abre `index.html` con doble clic (Chrome o Edge).
-   Si no carga la lista, ábrelo con un servidor local: en la carpeta ejecuta
-   `python -m http.server 8000` y entra a <http://localhost:8000>.
+La app también funciona en el navegador del PC (Chrome, Edge o Firefox), con teclado y mouse.
 
-En el PC los videos HLS (`.m3u8`) se reproducen con hls.js (solo en el navegador; el TV usa su
-reproductor nativo). Algunos canales que funcionan en el TV pueden fallar en el PC porque el
-servidor del canal no permite reproducirlo desde una página web (CORS); eso no afecta al TV.
+1. Instala **Node.js** 18 o superior desde <https://nodejs.org> (una sola vez).
+2. Descarga el proyecto y, en Windows, haz doble clic en **`iniciar-pc.bat`**.
+   En cualquier sistema también sirve: en la carpeta ejecuta `npm start` (o `node server.js`)
+   y entra a <http://localhost:8000>.
 
-En el navegador: flechas, Enter, **Esc** = Atrás, **R/G/Y/B** = botones de colores,
-**RePág/AvPág** = CH +/-.
+`server.js` sirve la app y hace de **proxy local**: muchos canales no dejan que una página web
+los reproduzca (CORS) o piden un User-Agent/Referer que el navegador no puede enviar. Cuando un
+canal falla directo, la app lo reintenta por el proxy. No instala nada ni usa servicios externos.
 
-Pruebas del lector M3U: `node test/m3u.test.js`
+También puedes abrir `index.html` con doble clic, pero así funcionan menos canales.
+
+En el PC los videos HLS (`.m3u8`) se reproducen con hls.js; el TV usa su reproductor nativo.
+Los canales caídos o bloqueados por país fallan igual en el PC, el TV y VLC.
+
+### Controles en el PC
+
+| Acción | Teclado | Mouse |
+|---|---|---|
+| Moverse por las listas | Flechas | Rueda |
+| Ver canal · pantalla completa | Enter (dos veces) · **F** | Clic (dos veces) · clic en la vista previa |
+| Volver | **Esc** o Retroceso | Doble clic / botón **← Lista** |
+| Cambiar canal | **RePág / AvPág**, ▲▼ en pantalla completa | Botones **▲/▼ Canal** |
+| Volumen · silenciar | **+ / −** · **M** | Rueda en pantalla completa · **Silenciar** |
+| Favorito · audio · imagen · buscar | **R · G · Y · B** | Botones en pantalla completa |
+| Pausa · detener | **Espacio** · **S** | — |
+| Ir al canal · canal anterior | **0-9** · **P** | — |
+
+Chrome no deja empezar con sonido antes del primer clic: si el canal arranca silenciado,
+haz clic o presiona una tecla.
+
+Pruebas del lector M3U: `npm test` (o `node test/m3u.test.js`)
 
 ## Problemas frecuentes
 
@@ -170,4 +191,6 @@ js/m3u.js       Lector de listas M3U y Xtream
 js/player.js    Reproductor (AVPlay en el TV, <video> en el PC)
 js/store.js     Almacenamiento local
 js/app.js       Navegación, favoritos, búsqueda, ajustes
+server.js       Servidor local + proxy para usar la app en el PC
+iniciar-pc.bat  Abre la app en el PC con doble clic (Windows)
 ```

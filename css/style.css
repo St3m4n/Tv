@@ -20,6 +20,30 @@ body {
 
 .hidden { display: none !important; }
 
+/* Elementos solo para el TV o solo para el PC */
+.pc-only { display: none !important; }
+html.pc .pc-only { display: block !important; }
+html.pc .osd-buttons.pc-only { display: -webkit-flex !important; display: flex !important; }
+html.pc .settings-close.pc-only { display: inline-block !important; }
+html.pc .tv-only { display: none !important; }
+
+/* Mouse en el PC */
+html.pc .vlist li, html.pc .btn, html.pc #preview { cursor: pointer; }
+html.pc .vlist li:hover:not(.selected):not(.empty) { background: #182035; }
+html.pc .btn:hover { border-color: #3d7bfd; }
+body.nocursor, body.nocursor * { cursor: none !important; }
+html.pc #settings-body { overflow-y: auto; }
+
+.osd-buttons { -webkit-align-items: center; align-items: center; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.osd-buttons button, .settings-close {
+  font: inherit; font-size: 2.4rem; color: #fff; cursor: pointer;
+  background: rgba(31, 41, 64, .85); border: .2rem solid #2a3348; border-radius: 1rem;
+  padding: 1rem 2.2rem; margin: 0 1.4rem 1rem 0;
+}
+.osd-buttons button:hover, .settings-close:hover { background: #3d7bfd; border-color: #3d7bfd; }
+.osd-tip { color: #8b97b0; font-size: 2.2rem; margin-left: 1rem; }
+.settings-close { float: right; font-size: 3rem; padding: .4rem 2rem; }
+
 #av-player, #html5-video {
   position: fixed;
   left: 0; top: 0;
@@ -76,7 +100,33 @@ body {
   min-height: 0;
   margin-right: 2.4rem;
 }
-#groups { width: 44rem; }
+#groups {
+  width: 44rem; position: relative; overflow: hidden;
+  -webkit-flex-shrink: 0; flex-shrink: 0;
+  -webkit-transition: width .25s ease, padding .25s ease; transition: width .25s ease, padding .25s ease;
+}
+
+/* Categorías ocultas: queda una franja con el nombre de la categoría */
+#group-rail { display: none; }
+#main.collapsed #groups { width: 8rem; padding: 2rem 0; cursor: pointer; }
+#main.collapsed #groups > .panel-title,
+#main.collapsed #groups > .vlist,
+#main.collapsed #groups > .counter { display: none; }
+#main.collapsed #group-rail {
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  -webkit-align-items: center; align-items: center;
+  height: 100%;
+}
+.rail-arrow { color: #3d7bfd; font-size: 2.6rem; margin-bottom: 2rem; }
+#rail-name {
+  -webkit-writing-mode: vertical-rl; writing-mode: vertical-rl;
+  -webkit-transform: rotate(180deg); transform: rotate(180deg);
+  color: #8b97b0; font-size: 2.4rem; letter-spacing: .2rem; text-transform: uppercase;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 100%;
+}
+html.pc #main.collapsed #groups:hover { background: #182035; }
+html.pc #main.collapsed #groups:hover #rail-name { color: #e8ecf3; }
 #channels { -webkit-flex: 1; flex: 1; min-width: 0; }
 
 .panel-title {
@@ -134,11 +184,14 @@ body {
 
 #side {
   width: 64rem;
+  -webkit-flex-shrink: 0; flex-shrink: 0;
   display: -webkit-flex; display: flex;
   -webkit-flex-direction: column; flex-direction: column;
+  -webkit-transition: width .25s ease; transition: width .25s ease;
 }
 #preview {
-  width: 64rem; height: 36rem;
+  width: 100%; height: 36rem;
+  -webkit-transition: height .25s ease; transition: height .25s ease;
   border: .3rem solid #2a3348;
   border-radius: 1.2rem;
   margin-bottom: 2rem;
@@ -149,7 +202,18 @@ body {
   position: absolute; left: 0; right: 0; top: 50%; margin-top: -1.6rem;
   text-align: center; color: #8b97b0; font-size: 2.4rem;
 }
-#now-info { margin-bottom: 2rem; }
+/* Con las categorías ocultas la vista previa crece (16:9) */
+#main.collapsed #side { width: 92rem; }
+#main.collapsed #preview { height: 51.75rem; }
+#main.collapsed #help { display: none; }
+
+#now-info {
+  margin-bottom: 2rem;
+  display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center;
+}
+#now-logo { width: 11rem; height: 7rem; margin-right: 2rem; font-size: 2.6rem; }
+.now-text { -webkit-flex: 1; flex: 1; min-width: 0; }
 #now-name { font-size: 3.4rem; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #now-group { color: #8b97b0; font-size: 2.4rem; margin-top: .6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #now-status { font-size: 2.4rem; margin-top: 1rem; color: #3ddc84; min-height: 3rem; }

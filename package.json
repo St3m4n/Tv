@@ -1,0 +1,13 @@
+{
+  "name": "iptv-libre",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App IPTV para Samsung Smart TV (Tizen) y PC",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/m3u.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -10,7 +10,18 @@
     RED: 403, GREEN: 404, YELLOW: 405, BLUE: 406,
     PLAY: 415, PAUSE: 19, PLAYPAUSE: 10252, STOP: 413,
     INFO: 457, PRECH: 10190, IME_DONE: 65376, IME_CANCEL: 65385,
-    ESC: 27, BACKSPACE: 8
+    ESC: 27, BACKSPACE: 8,
+    // solo PC (códigos propios, no existen en el control del TV)
+    VOL_UP: 900001, VOL_DOWN: 900002, MUTE: 900003, FULLSCREEN: 900004
+  };
+
+  // Teclado del PC -> botones del control
+  var PC_KEYS = {
+    27: 'BACK', 8: 'BACK', 82: 'RED', 71: 'GREEN', 89: 'YELLOW', 66: 'BLUE',
+    32: 'PLAYPAUSE', 73: 'INFO', 80: 'PRECH', 83: 'STOP',
+    187: 'VOL_UP', 107: 'VOL_UP', 61: 'VOL_UP', 171: 'VOL_UP',
+    189: 'VOL_DOWN', 109: 'VOL_DOWN', 173: 'VOL_DOWN',
+    77: 'MUTE', 70: 'FULLSCREEN'
   };
 
   var TV_KEYS = ['ChannelUp', 'ChannelDown', 'ColorF0Red', 'ColorF1Green', 'ColorF2Yellow',
@@ -18,6 +29,8 @@
     'PreviousChannel', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   var MAX_RETRIES = 3;
+  var MAX_RECENT = 20;
+  var ALL_IDX = 3; // posición de "Todos los canales" en la lista de categorías
 
   var state = {
     screen: 'main',          // main | player | settings
@@ -26,6 +39,7 @@
     activeId: null,
     settings: { autoplay: true },
     favs: {},
+    recent: [],
     channels: [],
     groups: [],
     searchQuery: '',
@@ -206,12 +220,23 @@
     return pl;
   }
 
+  // En el PC, si el navegador bloquea la lista (CORS), se pide por el proxy local
+  function fetchPlaylist(url, cb) {
+    httpGet(url, function (err, text) {
+      if (err && !IS_TIZEN && Player.hasProxy()) {
+        httpGet(Player.proxyUrl(url), cb);
+        return;
+      }
+      cb(err, text);
+    });
+  }
+
   function loadActivePlaylist() {
     var pl = activePlaylist();
     if (!pl) { openSettings('Agrega tu lista M3U o tu cuenta Xtream Codes para empezar.'); return; }
     state.activeId = pl.id;
     spinner('Cargando "' + pl.name + '"…');
-    httpGet(playlistUrl(pl), function (err, text) {
+    fetchPlaylist(playlistUrl(pl), function (err, text) {
       spinner(false);
       if (err) {
         var cached = Store.getRaw('cache_' + pl.id);
@@ -268,6 +293,7 @@
     state.groups = [
       { type: 'search', name: '🔍 Buscar' },
       { type: 'fav', name: '★ Favoritos' },
+      { type: 'recent', name: '🕘 Recientes' },
       { type: 'all', name: 'Todos los canales' }
     ];
     for (var g = 0; g < groupsOrder.length; g++) {
@@ -277,16 +303,23 @@
 
     // Restaurar la última posición
     var lastGroup = Store.get('lastGroup', 'all');
-    var gi = 2;
+    var gi = ALL_IDX;
     for (var k = 0; k < state.groups.length; k++) {
       var key = state.groups[k].type === 'group' ? 'g:' + state.groups[k].name : state.groups[k].type;
       if (key === lastGroup && state.groups[k].type !== 'search' && state.groups[k].type !== 'settings') gi = k;
     }
-    groupList.setItems(state.groups, gi);
-    var list = listForGroup(state.groups[gi]);
     var lastUrl = Store.get('lastChannel', null);
-    var ci = 0;
+    var list = listForGroup(state.groups[gi]);
+    var ci = -1;
     for (var j = 0; j < list.length; j++) { if (list[j].url === lastUrl) { ci = j; break; } }
+    if (ci < 0 && lastUrl) {
+      // el último canal no está en la última categoría: abrir "Todos los canales"
+      for (var a = 0; a < chans.length; a++) {
+        if (chans[a].url === lastUrl) { gi = ALL_IDX; list = state.channels; ci = a; break; }
+      }
+    }
+    if (ci < 0) ci = 0;
+    groupList.setItems(state.groups, gi);
     channelList.setItems(list, ci, emptyTextFor(state.groups[gi]));
     updateChannelsTitle();
     setFocus(list.length ? 'channels' : 'groups');
@@ -306,11 +339,32 @@
     return out;
   }
 
+  // Últimos canales vistos, del más reciente al más antiguo
+  function recentList() {
+    var byUrl = {};
+    for (var i = 0; i < state.channels.length; i++) byUrl[state.channels[i].url] = state.channels[i];
+    var out = [];
+    for (var j = 0; j < state.recent.length; j++) {
+      if (byUrl[state.recent[j]]) out.push(byUrl[state.recent[j]]);
+    }
+    return out;
+  }
+
+  function addRecent(ch) {
+    var r = [ch.url];
+    for (var i = 0; i < state.recent.length && r.length < MAX_RECENT; i++) {
+      if (state.recent[i] !== ch.url) r.push(state.recent[i]);
+    }
+    state.recent = r;
+    Store.set('recent', r);
+  }
+
   function listForGroup(g) {
     if (!g) return [];
     switch (g.type) {
       case 'all': return state.channels;
       case 'fav': return favList();
+      case 'recent': return recentList();
       case 'group': return g.channels;
       case 'search': return state.searchResults;
       default: return [];
@@ -320,9 +374,10 @@
   function emptyTextFor(g) {
     if (!g) return '';
     switch (g.type) {
-      case 'fav': return 'Aún no tienes favoritos. Elige un canal y presiona el botón ROJO.';
-      case 'search': return state.searchQuery ? 'Sin resultados para "' + state.searchQuery + '".' : 'Presiona OK para escribir el nombre del canal.';
-      case 'settings': return 'Presiona OK para abrir los ajustes: agregar listas, cuentas Xtream y opciones.';
+      case 'recent': return 'Aquí aparecerán los últimos canales que veas.';
+      case 'fav': return IS_TIZEN ? 'Aún no tienes favoritos. Elige un canal y presiona el botón ROJO.' : 'Aún no tienes favoritos. Elige un canal y presiona R.';
+      case 'search': return state.searchQuery ? 'Sin resultados para "' + state.searchQuery + '".' : (IS_TIZEN ? 'Presiona OK' : 'Haz clic o presiona Enter') + ' para escribir el nombre del canal.';
+      case 'settings': return (IS_TIZEN ? 'Presiona OK' : 'Haz clic o presiona Enter') + ' para abrir los ajustes: agregar listas, cuentas Xtream y opciones.';
       default: return 'No hay canales.';
     }
   }
@@ -331,6 +386,7 @@
     switch (g.type) {
       case 'all': return state.channels.length;
       case 'fav': return favList().length;
+      case 'recent': return recentList().length;
       case 'group': return g.channels.length;
       case 'search': return state.searchQuery ? state.searchResults.length : '';
       default: return '';
@@ -377,12 +433,35 @@
   function updateChannelsTitle() {
     var g = groupList.current();
     $('channels-title').textContent = g ? (g.type === 'search' && state.searchQuery ? 'Buscar: ' + state.searchQuery : g.name) : 'Canales';
+    updateRail();
   }
 
   function setFocus(f) {
+    var wasCollapsed = $('main').classList.contains('collapsed');
     state.focus = f;
     $('groups').classList.toggle('active', f === 'groups');
     $('channels').classList.toggle('active', f === 'channels' || f === 'search');
+    // Al estar en los canales, las categorías se ocultan y queda más espacio
+    var collapse = f === 'channels' && channelList.items.length > 0;
+    if (collapse !== wasCollapsed) {
+      $('main').classList.toggle('collapsed', collapse);
+      updateRail();
+      if (!collapse) { groupList.rowH = 0; groupList.draw(); }
+      relayoutVideo();
+    }
+  }
+
+  function updateRail() {
+    var g = groupList.current();
+    $('rail-name').textContent = g ? g.name : '';
+  }
+
+  // El tamaño de la vista previa cambia con la animación: reubicar el video durante y al final
+  function relayoutVideo() {
+    if (state.screen !== 'main') return;
+    placeVideo();
+    later('relayout1', 120, placeVideo);
+    later('relayout2', 320, placeVideo);
   }
 
   function previewRect() {
@@ -413,6 +492,17 @@
     var ch = state.playing;
     $('now-name').textContent = ch ? ch.num + '  ' + ch.name : '—';
     $('now-group').textContent = ch ? ch.group : '';
+    var logo = $('now-logo');
+    logo.innerHTML = '';
+    if (ch && ch.logo) {
+      var img = document.createElement('img');
+      img.onerror = function () { logo.innerHTML = ''; logo.textContent = initials(ch.name); };
+      img.src = ch.logo;
+      logo.appendChild(img);
+    } else if (ch) {
+      logo.textContent = initials(ch.name);
+    }
+    logo.style.display = ch ? '' : 'none';
     $('preview-msg').style.display = (ch && !state.stopped) ? 'none' : '';
   }
 
@@ -428,6 +518,8 @@
     state.retries = 0;
     state.stopped = false;
     Store.set('lastChannel', ch.url);
+    addRecent(ch);
+    groupList.draw();
     updateNowInfo();
     setStatus('Conectando…');
     placeVideo();
@@ -481,15 +573,41 @@
 
   /* ---------- pantalla completa ---------- */
 
+  // En el PC también se pone el navegador en pantalla completa
+  function browserFullscreen(on) {
+    if (IS_TIZEN) return;
+    var d = document;
+    var isOn = !!(d.fullscreenElement || d.webkitFullscreenElement);
+    try {
+      if (on && !isOn) {
+        var r = d.documentElement;
+        var p = r.requestFullscreen ? r.requestFullscreen() : (r.webkitRequestFullscreen && r.webkitRequestFullscreen());
+        if (p && p.catch) p.catch(function () { /* el navegador lo rechazó: queda en la ventana */ });
+      } else if (!on && isOn) {
+        var q = d.exitFullscreen ? d.exitFullscreen() : (d.webkitExitFullscreen && d.webkitExitFullscreen());
+        if (q && q.catch) q.catch(function () { /* nada */ });
+      }
+    } catch (e) { /* nada */ }
+  }
+
+  function onBrowserFullscreenChange() {
+    // Esc del navegador sale de la pantalla completa: volver también a la lista
+    if (!document.fullscreenElement && !document.webkitFullscreenElement && state.screen === 'player') exitFullscreen();
+  }
+
   function enterFullscreen() {
     if (!state.playing) return;
     state.screen = 'player';
     hide($('main'));
+    browserFullscreen(true);
     Player.setFullscreen();
     showOSD();
   }
 
   function exitFullscreen() {
+    if (state.screen !== 'player') return;
+    browserFullscreen(false);
+    document.body.classList.remove('nocursor');
     state.screen = 'main';
     hide($('osd'));
     show($('main'));
@@ -547,8 +665,8 @@
     for (var i = 0; i < state.channels.length; i++) { if (state.channels[i].num === n) { idx = i; break; } }
     if (idx < 0) { toast('No existe el canal ' + n); return; }
     if (state.screen === 'main') {
-      groupList.select(2); // Todos los canales
-      channelList.setItems(state.channels, idx, emptyTextFor(state.groups[2]));
+      groupList.select(ALL_IDX); // Todos los canales
+      channelList.setItems(state.channels, idx, emptyTextFor(state.groups[ALL_IDX]));
       updateChannelsTitle();
       setFocus('channels');
     }
@@ -692,12 +810,26 @@
         if (state.stopped || k === KEY.PLAY) replay(); else if (k === KEY.PAUSE || k === KEY.PLAYPAUSE) stopPlayback();
         return true;
       case KEY.PRECH: previousChannel(); return true;
+      case KEY.VOL_UP: case KEY.VOL_DOWN: {
+        var vol = Player.changeVolume(k === KEY.VOL_UP ? 0.05 : -0.05);
+        if (vol !== null) toast('Volumen ' + vol + '%', 1200);
+        return true;
+      }
+      case KEY.MUTE: {
+        var m = Player.toggleMute();
+        if (m !== null) toast(m ? 'Sonido silenciado' : 'Sonido activado', 1200);
+        return true;
+      }
+      case KEY.FULLSCREEN:
+        if (state.screen === 'player') exitFullscreen(); else enterFullscreen();
+        return true;
     }
     if (k >= 48 && k <= 57) { digit(String(k - 48)); return true; }
     return false;
   }
 
   function askExit() {
+    if (!IS_TIZEN) return; // en el PC se cierra la pestaña
     if (state.exitArmed) { exitApp(); return; }
     state.exitArmed = true;
     toast('Presiona Atrás otra vez para salir', 2000);
@@ -930,13 +1062,12 @@
     var active = document.activeElement;
     var typing = active && active.tagName === 'INPUT';
 
-    // En el navegador: Esc/Retroceso = Atrás; R G Y B = botones de colores
+    // En el navegador: Esc/Retroceso = Atrás; R G Y B = botones de colores; etc.
     if (!IS_TIZEN && !typing) {
-      if (k === KEY.ESC || k === KEY.BACKSPACE) k = KEY.BACK;
-      else if (k === 82) k = KEY.RED;
-      else if (k === 71) k = KEY.GREEN;
-      else if (k === 89) k = KEY.YELLOW;
-      else if (k === 66) k = KEY.BLUE;
+      if (e.ctrlKey || e.altKey || e.metaKey) return; // no tapar atajos del navegador
+      if (k >= 96 && k <= 105) k -= 48; // números del teclado numérico
+      else if (PC_KEYS[k]) k = KEY[PC_KEYS[k]];
+      if (Player.unmuteIfAuto()) toast('Sonido activado');
     }
     if (!IS_TIZEN && typing && k === KEY.ESC) k = KEY.IME_CANCEL;
 
@@ -980,10 +1111,105 @@
     }
   }
 
+  /* ---------- mouse (PC) ---------- */
+
+  function setupMouse() {
+    function wheelList(list, isGroups) {
+      var acc = 0;
+      list.ul.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        if (state.screen !== 'main') return;
+        acc += e.deltaY;
+        var steps = Math.trunc(acc / 60);
+        if (!steps) return;
+        acc -= steps * 60;
+        if (list.move(steps) && isGroups) onGroupChanged();
+      }, { passive: false });
+    }
+    wheelList(groupList, true);
+    wheelList(channelList, false);
+
+    // Clic en la franja de categorías = volver a mostrarlas
+    $('group-rail').addEventListener('click', function () { setFocus('groups'); });
+
+    // Clic en la vista previa = pantalla completa
+    $('preview').addEventListener('click', function (e) {
+      e.stopPropagation(); // que el mismo clic no oculte la info de pantalla completa
+      if (state.playing && !state.stopped) enterFullscreen();
+    });
+
+    // Pantalla completa: clic muestra/oculta la info, doble clic vuelve a la lista,
+    // la rueda cambia el volumen y el cursor se esconde si no se mueve
+    var app = $('app');
+    app.addEventListener('click', function (e) {
+      if (state.screen !== 'player') return;
+      if (e.target.closest && e.target.closest('[data-pc-action]')) return;
+      if ($('osd').classList.contains('hidden')) showOSD(); else hide($('osd'));
+    });
+    app.addEventListener('dblclick', function () {
+      if (state.screen === 'player') exitFullscreen();
+    });
+    app.addEventListener('wheel', function (e) {
+      if (state.screen !== 'player') return;
+      e.preventDefault();
+      var v = Player.changeVolume(e.deltaY < 0 ? 0.05 : -0.05);
+      if (v !== null) toast('Volumen ' + v + '%', 1200);
+    }, { passive: false });
+    var lastMove = { x: -1, y: -1 };
+    document.addEventListener('mousemove', function (e) {
+      // algunos navegadores mandan mousemove sin movimiento real
+      if (e.clientX === lastMove.x && e.clientY === lastMove.y) return;
+      lastMove = { x: e.clientX, y: e.clientY };
+      document.body.classList.remove('nocursor');
+      if (state.screen === 'player') {
+        showOSD();
+        later('cursor', 3000, function () { if (state.screen === 'player') document.body.classList.add('nocursor'); });
+      }
+    });
+    document.addEventListener('mousedown', function () {
+      if (Player.unmuteIfAuto()) toast('Sonido activado');
+    });
+
+    // Botones del OSD (solo PC)
+    var osdActions = {
+      back: exitFullscreen,
+      prev: function () { zap(-1); },
+      next: function () { zap(1); },
+      fav: function () { toggleFav(state.playing); },
+      audio: function () { toast(Player.cycleAudioTrack() || 'Sin pistas de audio alternativas'); },
+      image: function () { toast('Imagen: ' + Player.cycleDisplayMode()); },
+      mute: function () { var m = Player.toggleMute(); toast(m ? 'Sonido silenciado' : 'Sonido activado', 1200); }
+    };
+    $('osd').addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-pc-action]');
+      if (!b) return;
+      e.stopPropagation();
+      var fn = osdActions[b.getAttribute('data-pc-action')];
+      if (fn) fn();
+      if (state.screen === 'player') showOSD();
+    });
+
+    // Ajustes: clic en botones y campos
+    $('settings-body').addEventListener('click', function (e) {
+      var t = e.target.closest && e.target.closest('.focusable');
+      if (!t) return;
+      var items = focusables();
+      for (var i = 0; i < items.length; i++) {
+        if (items[i] === t) { settingsFocus = i; break; }
+      }
+      settingsMove(0);
+      settingsActivate();
+    });
+    $('settings').addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-pc-action="close-settings"]') && state.channels.length) closeSettings();
+    });
+  }
+
   /* ---------- inicio ---------- */
 
   function init() {
     if (IS_TIZEN) document.documentElement.className += ' tizen';
+    else document.documentElement.className += ' pc';
     scaleUI();
     registerKeys();
 
@@ -1004,6 +1230,7 @@
         setStatus(pct > 0 ? 'Cargando… ' + pct + '%' : 'Cargando…');
       },
       playing: function () { state.retries = 0; setStatus('● En vivo'); },
+      autoplayMuted: function () { toast('El navegador silenció el sonido: haz clic o presiona una tecla para activarlo.', 5000); },
       error: onPlayerError,
       ended: function () { onPlayerError('la transmisión se cortó'); }
     });
@@ -1012,6 +1239,7 @@
     state.activeId = Store.get('activeId', null);
     state.settings = Store.get('settings', { autoplay: true });
     state.favs = Store.get('favs', {});
+    state.recent = Store.get('recent', []);
 
     if (!state.playlists.length && window.IPTV_DEFAULT_PLAYLISTS && window.IPTV_DEFAULT_PLAYLISTS.length) {
       for (var i = 0; i < window.IPTV_DEFAULT_PLAYLISTS.length; i++) {
@@ -1030,6 +1258,10 @@
       var v = this.value;
       later('search', 350, function () { runSearch(v); });
     });
+
+    // Cuando termina la animación de la vista previa, ajustar el video a su tamaño final
+    $('preview').addEventListener('transitionend', function () { if (state.screen === 'main') placeVideo(); });
+    $('side').addEventListener('transitionend', function () { if (state.screen === 'main') placeVideo(); });
 
     window.addEventListener('resize', function () {
       scaleUI();
@@ -1053,7 +1285,21 @@
 
     groupList.setItems([], 0, '');
     channelList.setItems([], 0, '');
-    loadActivePlaylist();
+
+    if (IS_TIZEN) {
+      loadActivePlaylist();
+    } else {
+      setupMouse();
+      document.addEventListener('fullscreenchange', onBrowserFullscreenChange);
+      document.addEventListener('webkitfullscreenchange', onBrowserFullscreenChange);
+      // Primero ver si está el proxy local (node server.js) para usarlo con la lista
+      Player.detectProxy(function (ok) {
+        if (!ok && location.protocol === 'file:') {
+          toast('Consejo: abre la app con "node server.js" para que funcionen más canales.', 6000);
+        }
+        loadActivePlaylist();
+      });
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
